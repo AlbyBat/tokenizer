@@ -4,124 +4,124 @@
 #include <string>
 using namespace std;
 
-vector<int> aToken(const string& testo);
-map<pair<int,int>, int> contaCoppie(const vector<int>& token);
-vector<int> unisci(const vector<int>& token, pair<int,int> coppia, int nuovoId);
-vector<pair<pair<int,int>, int>> addestra(vector<int> token, int numUnioni);
-string decodifica(const vector<int>& token, const vector<pair<pair<int,int>, int>>& regole);
-vector<int> codifica(const string& testo, const vector<pair<pair<int,int>, int>>& regole);
+vector<int> toTokens(const string& text);
+map<pair<int,int>, int> countPairs(const vector<int>& tokens);
+vector<int> mergePair(const vector<int>& tokens, pair<int,int> tokenPair, int newId);
+vector<pair<pair<int,int>, int>> train(vector<int> tokens, int numMerges);
+string decode(const vector<int>& tokens, const vector<pair<pair<int,int>, int>>& rules);
+vector<int> encode(const string& text, const vector<pair<pair<int,int>, int>>& rules);
 
 int main(void){
     const string test = "aaabdaaabac";
-    vector<int> token = aToken(test);
-    cout << "Primo passaggio:" << endl;
-    for(size_t i = 0; i < token.size(); i++){
-        cout << token.at(i) << " "; 
+    vector<int> tokens = toTokens(test);
+    cout << "Step 1: convert text to tokens" << endl;
+    for(size_t i = 0; i < tokens.size(); i++){
+        cout << tokens.at(i) << " "; 
     }
     cout << endl;
-    cout << "Secondo passaggio:" << endl;
-    for(const auto& [coppia,quante] : contaCoppie(token))
-    cout << coppia.first  << " " << coppia.second << " Quante:" << quante << endl;
-    cout << "Terzo passaggio: sostituisci la coppia 97 97 con 256" << endl;
-    vector<int> unito = unisci(token,{97,97},256);
-    for(size_t i = 0; i < unito.size(); i++){
-        cout << unito.at(i) << " "; 
+    cout << "Step 2: count adjacent pairs" << endl;
+    for(const auto& [tokenPair,count] : countPairs(tokens))
+    cout << tokenPair.first  << " " << tokenPair.second << " Count: " << count << endl;
+    cout << "Step 3: replace pair 97 97 with 256" << endl;
+    vector<int> merged = mergePair(tokens,{97,97},256);
+    for(size_t i = 0; i < merged.size(); i++){
+        cout << merged.at(i) << " "; 
     }
-    cout << endl << "Quarto passaggio: addestra" << endl;
-    vector<pair<pair<int,int>, int>> regole = addestra(token,3);
-    for(const auto& r : regole){
+    cout << endl << "Step 4: train" << endl;
+    vector<pair<pair<int,int>, int>> rules = train(tokens,3);
+    for(const auto& r : rules){
         cout << r.first.first << " " << r.first.second << " --> " << r.second << endl;
     }
-    vector<int> codificato = token;
-    for (const auto& r : regole) {
-    codificato = unisci(codificato, r.first, r.second);
+    vector<int> encoded = tokens;
+    for (const auto& r : rules) {
+    encoded = mergePair(encoded, r.first, r.second);
     }
-    cout << endl << "Quinto passaggio: decodifica" << endl;
-    cout << decodifica(codificato, regole) << endl;
-    string frase = "però aaab è già qui";
-    cout << (decodifica(codifica(frase, regole), regole) == frase) << endl;
+    cout << endl << "Step 5: decode" << endl;
+    cout << decode(encoded, rules) << endl;
+    string sentence = "café aaab déjà vu";
+    cout << (decode(encode(sentence, rules), rules) == sentence) << endl;
     return 0;
 }
 
 
-vector<int> aToken(const std::string& testo){
-    vector<int> token;
-    for(unsigned char i: testo){
-        token.push_back(i);
+vector<int> toTokens(const std::string& text){
+    vector<int> tokens;
+    for(unsigned char i: text){
+        tokens.push_back(i);
     }
-    return token;
+    return tokens;
 }
 
-map<pair<int,int>, int> contaCoppie(const vector<int>& token){
-    map<pair<int,int>, int> coppie;
-    for(size_t i = 0; i + 1 < token.size(); i++){
-            coppie[{token.at(i), token.at(i+1)}]++;
+map<pair<int,int>, int> countPairs(const vector<int>& tokens){
+    map<pair<int,int>, int> counts;
+    for(size_t i = 0; i + 1 < tokens.size(); i++){
+            counts[{tokens.at(i), tokens.at(i+1)}]++;
     }
-    return coppie;
+    return counts;
 }
 
-vector<int> unisci(const vector<int>& token, pair<int,int> coppia, int nuovoId){
-    vector<int> unito;
+vector<int> mergePair(const vector<int>& tokens, pair<int,int> tokenPair, int newId){
+    vector<int> merged;
     size_t i = 0;
-    while(i < token.size()){
-        if(i + 1 < token.size() && token.at(i) == coppia.first && token.at(i+1) == coppia.second){
-            unito.push_back(nuovoId);
+    while(i < tokens.size()){
+        if(i + 1 < tokens.size() && tokens.at(i) == tokenPair.first && tokens.at(i+1) == tokenPair.second){
+            merged.push_back(newId);
             i+=2;
         }else{
-            unito.push_back(token.at(i));
+            merged.push_back(tokens.at(i));
             i++;
         }
     }
-    return unito;
+    return merged;
 }
 
-vector<pair<pair<int,int>, int>> addestra(vector<int> token, int numUnioni){
-    int nuovoId = 256;
-    vector<pair<pair<int,int>, int>> regole;
+vector<pair<pair<int,int>, int>> train(vector<int> tokens, int numMerges){
+    int newId = 256;
+    vector<pair<pair<int,int>, int>> rules;
     
-    for (int n = 0; n < numUnioni; n++) {
-    auto numCoppie = contaCoppie(token);
+    for (int n = 0; n < numMerges; n++) {
+    auto pairCounts = countPairs(tokens);
 
-    pair<int,int> migliore;
-    int massimo = 0;
-    for (const auto& [coppia, quante] : numCoppie) {
-        if(quante > massimo) {
-            massimo = quante;
-            migliore = coppia;
+    pair<int,int> best;
+    int maxCount = 0;
+    for (const auto& [tokenPair, count] : pairCounts) {
+        if(count > maxCount) {
+            maxCount = count;
+            best = tokenPair;
         }
     }
-    if(massimo < 2)break;
+    if(maxCount < 2)break;
 
-    token = unisci(token, migliore, nuovoId);
-    regole.push_back({migliore,nuovoId});
-    nuovoId++;
+    tokens = mergePair(tokens, best, newId);
+    rules.push_back({best,newId});
+    newId++;
     }
 
-    return regole;
+    return rules;
 }
 
-string decodifica(const vector<int>& token, const vector<pair<pair<int,int>, int>>& regole){
-    map<int, string> vocabolario;
+string decode(const vector<int>& tokens, const vector<pair<pair<int,int>, int>>& rules){
+    map<int, string> vocab;
 
     for(int i = 0; i < 256; i++){
-        vocabolario[i] = string(1, static_cast<char>(i));
+        vocab[i] = string(1, static_cast<char>(i));
     }
 
-    for (const auto& r : regole) {
-        vocabolario[r.second] = vocabolario[r.first.first] + vocabolario[r.first.second];
+    for (const auto& r : rules) {
+        vocab[r.second] = vocab[r.first.first] + vocab[r.first.second];
     }
 
-    string testo;
-    for (int t : token) {
-        testo.append(vocabolario[t]);
+    string text;
+    for (int t : tokens) {
+        text.append(vocab[t]);
     }
-    return testo;
+    return text;
 }
 
-vector<int> codifica(const string& testo, const vector<pair<pair<int,int>, int>>& regole){
-    auto token = aToken(testo);
-    for(const auto& r : regole){
-        token = unisci(token,r.first, r.second);
+vector<int> encode(const string& text, const vector<pair<pair<int,int>, int>>& rules){
+    auto tokens = toTokens(text);
+    for(const auto& r : rules){
+        tokens = mergePair(tokens,r.first, r.second);
     }
-    return token;
+    return tokens;
 }
