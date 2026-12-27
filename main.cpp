@@ -2,6 +2,9 @@
 #include <vector>
 #include <map>
 #include <string>
+#include <fstream>
+#include <sstream>
+#include <stdexcept>
 using namespace std;
 
 vector<int> toTokens(const string& text);
@@ -10,8 +13,26 @@ vector<int> mergePair(const vector<int>& tokens, pair<int,int> tokenPair, int ne
 vector<pair<pair<int,int>, int>> train(vector<int> tokens, int numMerges);
 string decode(const vector<int>& tokens, const vector<pair<pair<int,int>, int>>& rules);
 vector<int> encode(const string& text, const vector<pair<pair<int,int>, int>>& rules);
+string readFile(const string& path);
 
-int main(void){
+int main(int argc, const char* argv[]){
+
+    if(argc != 3){
+        cerr << "Correct usage:" << endl;
+        cerr << argv[0] <<" <file> <number of unions>" << endl;
+        return 1;
+    }
+    int nUnions = 0;
+    try{
+    nUnions = stoi(argv[2]);
+    }catch(const exception& e){
+        cerr << e.what() << endl;
+        return 1;
+    }
+    if(nUnions < 1){
+        cerr << "Not a valid number of unions" << endl;
+        return 1;
+    }
     const string test = "aaabdaaabac";
     vector<int> tokens = toTokens(test);
     cout << "Step 1: convert text to tokens" << endl;
@@ -124,4 +145,11 @@ vector<int> encode(const string& text, const vector<pair<pair<int,int>, int>>& r
         tokens = mergePair(tokens,r.first, r.second);
     }
     return tokens;
+}
+
+string readFile(const string& path){
+    // 1. apri il file in binario
+    // 2. se non si è aperto, segnala l'errore
+    // 3. copia tutto il contenuto in uno stringstream
+    // 4. restituisci la stringa
 }
