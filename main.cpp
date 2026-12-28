@@ -41,37 +41,22 @@ int main(int argc, const char* argv[]){
         return 1;
     }
     cout << "Read bytes: " << text.size() << endl;
+    vector<int> tokensText = toTokens(text);
+    vector<pair<pair<int,int>, int>> rules = train(tokensText,nUnions);
+    vector<int> encoded = encode(text, rules);
+    cout << endl << "First the originally tokenized version" << endl;
+    cout << tokensText.size() << " "; 
+    
+    cout << endl << "Now the encoded version after n unions" << endl;
+    cout << encoded.size() << " "; 
 
-
-
-    const string test = "aaabdaaabac";
-    vector<int> tokens = toTokens(test);
-    cout << "Step 1: convert text to tokens" << endl;
-    for(size_t i = 0; i < tokens.size(); i++){
-        cout << tokens.at(i) << " "; 
-    }
-    cout << endl;
-    cout << "Step 2: count adjacent pairs" << endl;
-    for(const auto& [tokenPair,count] : countPairs(tokens))
-    cout << tokenPair.first  << " " << tokenPair.second << " Count: " << count << endl;
-    cout << "Step 3: replace pair 97 97 with 256" << endl;
-    vector<int> merged = mergePair(tokens,{97,97},256);
-    for(size_t i = 0; i < merged.size(); i++){
-        cout << merged.at(i) << " "; 
-    }
-    cout << endl << "Step 4: train" << endl;
-    vector<pair<pair<int,int>, int>> rules = train(tokens,3);
+    cout << endl << "Rules learned:" << endl;
     for(const auto& r : rules){
         cout << r.first.first << " " << r.first.second << " --> " << r.second << endl;
     }
-    vector<int> encoded = tokens;
-    for (const auto& r : rules) {
-    encoded = mergePair(encoded, r.first, r.second);
-    }
-    cout << endl << "Step 5: decode" << endl;
-    cout << decode(encoded, rules) << endl;
-    string sentence = "café aaab déjà vu";
-    cout << (decode(encode(sentence, rules), rules) == sentence) << endl;
+    cout << endl << "Now decoding back to original input:" << endl;
+    cout << (text == decode(encoded, rules)) << endl;
+ 
     return 0;
 }
 
