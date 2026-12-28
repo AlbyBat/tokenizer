@@ -29,11 +29,35 @@ The sequence goes from 11 tokens to 5, and decoding it returns the original text
 You need a compiler with C++17 support. Tested with GCC 13.2 on Windows (MSYS2).
 
 ```bash
-g++ -std=c++17 -Wall -Wextra -o main main.cpp
-./main
+g++ -std=c++17 -Wall -Wextra -O2 -o main main.cpp
+./main <file> <number of merges>
 ```
 
-The program runs a short demo on the example above: it prints the byte tokens, the pair counts, the first merge, the learned rules and the decoded text. It then checks that a sentence with accented characters is unchanged after encoding and decoding.
+For example, to learn 20 merges from a text file:
+
+```bash
+./main corpus.txt 20
+```
+
+The program:
+
+1. reads the file and prints its size in bytes;
+2. learns the merge rules and encodes the text;
+3. prints the number of tokens before and after encoding, followed by the rules;
+4. saves the rules to `rules.txt`, loads them again and checks that they match;
+5. decodes the tokens and checks that the result equals the original text.
+
+Each check prints `1` on success and `0` on failure.
+
+## Rules file
+
+`rules.txt` is written to the current directory and overwritten at every run. Each line holds one rule, in the order it was learned: the two tokens of the pair, followed by the new token ID.
+
+```
+97 97 256
+97 98 257
+256 257 258
+```
 
 ## Code overview
 
@@ -47,6 +71,9 @@ Everything is in `main.cpp`:
 | `train` | Learns the merge rules from a token sequence |
 | `encode` | Encodes text using the learned rules |
 | `decode` | Converts tokens back into text |
+| `readFile` | Reads a whole file into a string |
+| `saveRules` | Writes the rules to a file |
+| `loadRules` | Reads the rules back from a file |
 
 ## Design notes
 
@@ -56,13 +83,13 @@ Everything is in `main.cpp`:
 
 ## Limitations
 
-- The training text and the number of merges are hard coded in `main`.
-- The learned rules are not saved to disk.
+- Saved rules cannot yet be used on their own: every run trains again.
+- The name of the rules file is fixed.
+- The token IDs in a rules file are not validated when loading.
 - Pairs are recounted from scratch at every merge, which is simple but slow on large texts.
 
 ## Possible next steps
 
-- Read the training text from a file and accept command line arguments
-- Save and load the learned rules
+- Add separate `train` and `encode` commands
 - Add unit tests
 - Update pair counts incrementally to speed up training
