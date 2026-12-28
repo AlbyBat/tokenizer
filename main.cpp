@@ -14,6 +14,8 @@ vector<pair<pair<int,int>, int>> train(vector<int> tokens, int numMerges);
 string decode(const vector<int>& tokens, const vector<pair<pair<int,int>, int>>& rules);
 vector<int> encode(const string& text, const vector<pair<pair<int,int>, int>>& rules);
 string readFile(const string& path);
+void saveRules(const string& path, const vector<pair<pair<int,int>, int>>& rules);
+vector<pair<pair<int,int>, int>> loadRules(const string& path);
 
 int main(int argc, const char* argv[]){
 
@@ -54,6 +56,17 @@ int main(int argc, const char* argv[]){
     for(const auto& r : rules){
         cout << r.first.first << " " << r.first.second << " --> " << r.second << endl;
     }
+    try{
+    saveRules("rules.txt", rules);
+    auto loaded = loadRules("rules.txt");
+    cout << endl << "Saving rules to a file" << endl;
+    cout << (loaded == rules) << endl;
+    }catch(const exception& e){
+        cerr << e.what() << endl;
+        return 1;
+    }
+
+    
     cout << endl << "Now decoding back to original input:" << endl;
     cout << (text == decode(encoded, rules)) << endl;
  
@@ -149,6 +162,32 @@ string readFile(const string& path){
         throw runtime_error("Couldn't open this file path: " + path);
     }
     stringstream content;                 
-    content << file.rdbuf();              
+    content << file.rdbuf();   
     return content.str();
+}
+
+void saveRules(const string& path, const vector<pair<pair<int,int>, int>>& rules){
+    ofstream file(path);
+    if(!file){
+        throw runtime_error("Couldn't open this file path: " + path);
+    }
+    for(const auto& rule : rules){
+        file << rule.first.first << ' ' << rule.first.second << ' '<< rule.second << '\n';
+    }
+}
+
+vector<pair<pair<int,int>, int>> loadRules(const string& path){
+    ifstream file(path, ios::binary);
+    if(!file){
+        throw runtime_error("Couldn't open this file path: " + path);
+    }
+    vector<pair<pair<int,int>, int>> rules;
+    int a,b,id;
+    while (file >> a >> b >> id){
+        rules.push_back({{a,b},id});
+    }
+    if(!file.eof()){
+        throw runtime_error("Error reading the file");
+    }      
+    return rules;
 }
