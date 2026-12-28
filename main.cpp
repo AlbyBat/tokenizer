@@ -33,6 +33,17 @@ int main(int argc, const char* argv[]){
         cerr << "Not a valid number of unions" << endl;
         return 1;
     }
+    string text;
+    try{
+        text = readFile(argv[1]);
+    }catch(const exception& e){
+        cerr << e.what() << endl;
+        return 1;
+    }
+    cout << "Read bytes: " << text.size() << endl;
+
+
+
     const string test = "aaabdaaabac";
     vector<int> tokens = toTokens(test);
     cout << "Step 1: convert text to tokens" << endl;
@@ -148,8 +159,11 @@ vector<int> encode(const string& text, const vector<pair<pair<int,int>, int>>& r
 }
 
 string readFile(const string& path){
-    // 1. apri il file in binario
-    // 2. se non si è aperto, segnala l'errore
-    // 3. copia tutto il contenuto in uno stringstream
-    // 4. restituisci la stringa
+    ifstream file(path, ios::binary);
+    if(!file){
+        throw runtime_error("Couldn't open this file path: " + path);
+    }
+    stringstream content;                 
+    content << file.rdbuf();              
+    return content.str();
 }
