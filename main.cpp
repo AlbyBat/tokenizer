@@ -16,61 +16,30 @@ vector<int> encode(const string& text, const vector<pair<pair<int,int>, int>>& r
 string readFile(const string& path);
 void saveRules(const string& path, const vector<pair<pair<int,int>, int>>& rules);
 vector<pair<pair<int,int>, int>> loadRules(const string& path);
+int runTrain(const char* argv[]);
+int runEncode(const char* argv[]);
+void printUsage(const char* programName);
 
 int main(int argc, const char* argv[]){
 
-    if(argc != 3){
-        cerr << "Correct usage:" << endl;
-        cerr << argv[0] <<" <file> <number of unions>" << endl;
+    if(argc < 2){
+        printUsage(argv[0]);
         return 1;
     }
-    int nUnions = 0;
+    string command = argv[1];
     try{
-    nUnions = stoi(argv[2]);
+        if(command == "train" && argc == 5) return runTrain(argv);
+        if(command == "encode" && argc == 4) return runEncode(argv);
+                
     }catch(const exception& e){
         cerr << e.what() << endl;
-        return 1;
-    }
-    if(nUnions < 1){
-        cerr << "Not a valid number of unions" << endl;
-        return 1;
-    }
-    string text;
-    try{
-        text = readFile(argv[1]);
-    }catch(const exception& e){
-        cerr << e.what() << endl;
-        return 1;
-    }
-    cout << "Read bytes: " << text.size() << endl;
-    vector<int> tokensText = toTokens(text);
-    vector<pair<pair<int,int>, int>> rules = train(tokensText,nUnions);
-    vector<int> encoded = encode(text, rules);
-    cout << endl << "First the originally tokenized version" << endl;
-    cout << tokensText.size() << " "; 
-    
-    cout << endl << "Now the encoded version after n unions" << endl;
-    cout << encoded.size() << " "; 
+        printUsage(argv[0]);
 
-    cout << endl << "Rules learned:" << endl;
-    for(const auto& r : rules){
-        cout << r.first.first << " " << r.first.second << " --> " << r.second << endl;
-    }
-    try{
-    saveRules("rules.txt", rules);
-    auto loaded = loadRules("rules.txt");
-    cout << endl << "Saving rules to a file" << endl;
-    cout << (loaded == rules) << endl;
-    }catch(const exception& e){
-        cerr << e.what() << endl;
         return 1;
     }
-
-    
-    cout << endl << "Now decoding back to original input:" << endl;
-    cout << (text == decode(encoded, rules)) << endl;
- 
-    return 0;
+    printUsage(argv[0]);
+    return 1;
+     
 }
 
 
@@ -190,4 +159,43 @@ vector<pair<pair<int,int>, int>> loadRules(const string& path){
         throw runtime_error("Error reading the file");
     }      
     return rules;
+}
+
+int runTrain(const char* argv[]){
+    const string corpusPath = argv[2];
+    int nUnions;
+
+    nUnions = stoi(argv[3]);
+
+    if(nUnions < 1){
+        cerr << "Not a valid number of unions" << endl;
+        return 1;
+    }
+    const string rulesPath = argv[4];
+    auto rules = train(toTokens(readFile(corpusPath)),nUnions);
+    saveRules(rulesPath, rules);
+    cout << "Rules saved: " << rules.size() << endl;
+    return 0;
+}
+
+int runEncode(const char* argv[]){
+
+    const string textPath = argv[2];
+    
+    const string rulesPath = argv[3];
+
+    auto rules = loadRules(rulesPath);
+    auto encodedText = encode(readFile(textPath),rules);
+    cerr << "Text encoded correctly: " << endl;
+    for(const auto& t : encodedText){
+        cout << t << " ";
+    }
+    cout << '\n';
+    return 0;
+}
+
+void printUsage(const char* programName){
+        cout << "Correct usage:" << endl;
+        cout << programName << " train <corpusFile> <numberOfUnions> <rulesFile>" << endl;
+        cout << programName << " encode <textFile> <rulesFile>" << endl;
 }
