@@ -30,28 +30,39 @@ You need a compiler with C++17 support. Tested with GCC 13.2 on Windows (MSYS2).
 
 ```bash
 g++ -std=c++17 -Wall -Wextra -O2 -o main main.cpp
-./main <file> <number of merges>
 ```
 
-For example, to learn 20 merges from a text file:
+The program has two commands.
+
+### Train
 
 ```bash
-./main corpus.txt 20
+./main train <corpusFile> <numberOfMerges> <rulesFile>
 ```
 
-The program:
+Learns the merge rules from the corpus, saves them to the rules file (overwriting it) and prints how many rules were saved.
 
-1. reads the file and prints its size in bytes;
-2. learns the merge rules and encodes the text;
-3. prints the number of tokens before and after encoding, followed by the rules;
-4. saves the rules to `rules.txt`, loads them again and checks that they match;
-5. decodes the tokens and checks that the result equals the original text.
+```bash
+./main train corpus.txt 100 rules.txt
+```
 
-Each check prints `1` on success and `0` on failure.
+### Encode
+
+```bash
+./main encode <textFile> <rulesFile>
+```
+
+Loads the saved rules, encodes the text file without training again and prints the token IDs, separated by spaces. Only the tokens go to standard output, so they can be redirected to a file.
+
+```bash
+./main encode text.txt rules.txt > tokens.txt
+```
+
+The exit code is `0` on success and `1` on wrong arguments or errors.
 
 ## Rules file
 
-`rules.txt` is written to the current directory and overwritten at every run. Each line holds one rule, in the order it was learned: the two tokens of the pair, followed by the new token ID.
+Each line holds one rule, in the order it was learned: the two tokens of the pair, followed by the new token ID.
 
 ```
 97 97 256
@@ -83,13 +94,12 @@ Everything is in `main.cpp`:
 
 ## Limitations
 
-- Saved rules cannot yet be used on their own: every run trains again.
-- The name of the rules file is fixed.
+- There is no command to decode tokens back into text yet.
 - The token IDs in a rules file are not validated when loading.
 - Pairs are recounted from scratch at every merge, which is simple but slow on large texts.
 
 ## Possible next steps
 
-- Add separate `train` and `encode` commands
+- Add a `decode` command
 - Add unit tests
 - Update pair counts incrementally to speed up training
