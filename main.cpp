@@ -61,8 +61,10 @@ int runEncode(const char* argv[]){
 
     auto rules = loadRules(rulesPath);
     string text = readFile(textPath);
+    Tokenizer tokenizer(loadRules(rulesPath));
     auto start = chrono::steady_clock::now();
-    auto encodedText = encode(text,rules);
+    //auto encodedText = encode(text,rules);
+    auto encodedText = tokenizer.encode(text);
     auto end = chrono::steady_clock::now();
     chrono::duration<double, milli> elapsed = end - start;
     cerr << "encoded: " << elapsed.count() << " ms\n";
@@ -72,7 +74,8 @@ int runEncode(const char* argv[]){
     }
     cout << '\n';
     start = chrono::steady_clock::now();
-    auto decodedText = decode(encodedText,rules);
+    auto decodedText = tokenizer.decode(encodedText);
+    //auto decodedText = decode(encodedText,rules);
     end = chrono::steady_clock::now();
     chrono::duration<double, milli> elapsed2 = end - start;
     cerr << "decoded: " << elapsed2.count() << " ms\n";
