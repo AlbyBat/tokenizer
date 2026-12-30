@@ -3,17 +3,26 @@
 #include <string>
 #include <utility>
 #include <vector>
-using namespace std;
+using Rule = std::pair<std::pair<int,int>, int>;
+
+class Tokenizer {
+public:
+    explicit Tokenizer(const std::vector<Rule>& rules);
+    std::vector<int> encode(const std::string& text) const;
+    std::string decode(const std::vector<int>& tokens) const;
+private:
+    std::vector<Rule> rules_;
+    std::vector<std::string> vocab_;
+};
 
 
-using Rule = pair<pair<int,int>, int>;
 
-vector<int> toTokens(const string& text);
-map<pair<int,int>, int> countPairs(const vector<int>& tokens);
-vector<int> mergePair(const vector<int>& tokens, pair<int,int> tokenPair, int newId);
-vector<Rule> train(vector<int> tokens, int numMerges);
-string decode(const vector<int>& tokens, const vector<Rule>& rules);
-vector<int> encode(const string& text, const vector<Rule>& rules);
-string readFile(const string& path);
-void saveRules(const string& path, const vector<Rule>& rules);
-vector<Rule> loadRules(const string& path);
+std::vector<int> toTokens(const std::string& text);
+std::map<std::pair<int,int>, int> countPairs(const std::vector<int>& tokens);
+std::vector<int> mergePair(const std::vector<int>& tokens, std::pair<int,int> tokenPair, int newId);
+std::vector<Rule> train(std::vector<int> tokens, int numMerges);
+std::string decode(const std::vector<int>& tokens, const std::vector<Rule>& rules);
+std::vector<int> encode(const std::string& text, const std::vector<Rule>& rules);
+std::string readFile(const std::string& path);
+void saveRules(const std::string& path, const std::vector<Rule>& rules);
+std::vector<Rule> loadRules(const std::string& path);

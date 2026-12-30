@@ -2,6 +2,40 @@
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
+#include <iostream>
+using namespace std;
+
+
+Tokenizer::Tokenizer(const vector<Rule>& rules): rules_(rules), vocab_(256){
+    for(int i = 0; i < 256; i++){
+        vocab_[i] = string(1, static_cast<char>(i));
+    }
+
+    for (const auto& r : rules) {
+        if(!(r.second == static_cast<int>(vocab_.size()) && r.first.first < r.second && r.first.second < r.second)){
+            throw runtime_error("Error creating tokenizer class");
+        }
+        const string vocab1 = vocab_.at(r.first.first);
+        const string vocab2 = vocab_.at(r.first.second);
+        vocab_.push_back(vocab1 + vocab2);
+    }
+}
+
+string Tokenizer::decode(const vector<int>& tokens) const{
+    string text;
+    for (int t : tokens) {
+        text.append(vocab_[t]);
+    }
+    return text;
+}
+
+vector<int> Tokenizer::encode(const std::string& text) const{
+    auto tokens = toTokens(text);
+    for(const auto& r : rules_){
+        tokens = mergePair(tokens,r.first, r.second);
+    }
+    return tokens;
+}
 
 vector<int> toTokens(const std::string& text){
     vector<int> tokens;

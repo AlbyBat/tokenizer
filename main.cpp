@@ -1,4 +1,5 @@
 #include <iostream>
+#include <chrono>
 #include "tokenizer.h"
 using namespace std;
 
@@ -41,7 +42,12 @@ int runTrain(const char* argv[]){
         return 1;
     }
     const string rulesPath = argv[4];
-    auto rules = train(toTokens(readFile(corpusPath)),nUnions);
+    string text = readFile(corpusPath);
+    auto start = chrono::steady_clock::now();
+    auto rules = train(toTokens(text),nUnions);
+    auto end = chrono::steady_clock::now();
+    chrono::duration<double, milli> elapsed = end - start;
+    cerr << "train: " << elapsed.count() << " ms\n";
     saveRules(rulesPath, rules);
     cout << "Rules saved: " << rules.size() << endl;
     return 0;
@@ -54,12 +60,24 @@ int runEncode(const char* argv[]){
     const string rulesPath = argv[3];
 
     auto rules = loadRules(rulesPath);
-    auto encodedText = encode(readFile(textPath),rules);
-    cerr << "Text encoded correctly: " << endl;
+    string text = readFile(textPath);
+    auto start = chrono::steady_clock::now();
+    auto encodedText = encode(text,rules);
+    auto end = chrono::steady_clock::now();
+    chrono::duration<double, milli> elapsed = end - start;
+    cerr << "encoded: " << elapsed.count() << " ms\n";
+
     for(const auto& t : encodedText){
         cout << t << " ";
     }
     cout << '\n';
+    start = chrono::steady_clock::now();
+    auto decodedText = decode(encodedText,rules);
+    end = chrono::steady_clock::now();
+    chrono::duration<double, milli> elapsed2 = end - start;
+    cerr << "decoded: " << elapsed2.count() << " ms\n";
+
+    if(decodedText == text)    cerr << "Text encoded correctly " << endl;
     return 0;
 }
 
