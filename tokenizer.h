@@ -3,6 +3,10 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <cstdint>
+#include <unordered_map>
+
+
 using Rule = std::pair<std::pair<int,int>, int>;
 
 class Tokenizer {
@@ -13,6 +17,7 @@ public:
 private:
     std::vector<Rule> rules_;
     std::vector<std::string> vocab_;
+    std::unordered_map<std::uint64_t, int> merges_;
 };
 
 
@@ -26,3 +31,5 @@ std::vector<int> encode(const std::string& text, const std::vector<Rule>& rules)
 std::string readFile(const std::string& path);
 void saveRules(const std::string& path, const std::vector<Rule>& rules);
 std::vector<Rule> loadRules(const std::string& path);
+
+static std::uint64_t key(int a, int b);

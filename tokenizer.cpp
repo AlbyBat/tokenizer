@@ -3,6 +3,8 @@
 #include <sstream>
 #include <stdexcept>
 #include <iostream>
+#include <queue>
+#include <functional>
 using namespace std;
 
 
@@ -18,6 +20,7 @@ Tokenizer::Tokenizer(const vector<Rule>& rules): rules_(rules), vocab_(256){
         const string vocab1 = vocab_.at(r.first.first);
         const string vocab2 = vocab_.at(r.first.second);
         vocab_.push_back(vocab1 + vocab2);
+        merges_[key(r.first.first, r.first.second)] = r.second;
     }
 }
 
@@ -31,6 +34,37 @@ string Tokenizer::decode(const vector<int>& tokens) const{
 
 vector<int> Tokenizer::encode(const std::string& text) const{
     auto tokens = toTokens(text);
+    if(tokens.empty()) return tokens;
+    vector<int> prev(tokens.size());
+    vector<int> next(tokens.size());
+    int n = static_cast<int>(tokens.size());
+    for(int i = 0; i < n;i++){
+        prev.at(i) = i-1;
+        next.at(i) = i+1;
+    }
+    next.back() = -1;
+
+    using Candidate = pair<int,int>;   
+    priority_queue<Candidate, vector<Candidate>, greater<Candidate>> coda;
+
+    auto add = [&](int i) {
+        if(next[i] == -1) return;
+        auto it = merges_.find(key(tokens[i],tokens[next[i]]));
+        if (it != merges_.end()) {
+            coda.push({it->second,tokens[i]});
+        }
+    };
+
+    for(int i = 0; i < n-1;i++){
+        add(i);
+    }
+    /*
+    while (!coda.empty()) {
+        auto [id, i] = coda.top();
+        coda.pop();
+
+    }
+    */
     for(const auto& r : rules_){
         tokens = mergePair(tokens,r.first, r.second);
     }
@@ -153,4 +187,8 @@ vector<Rule> loadRules(const string& path){
         throw runtime_error("Error reading the file");
     }      
     return rules;
+}
+
+static std::uint64_t key(int a, int b){
+    return (uint64_t(a) << 32) | b;
 }
