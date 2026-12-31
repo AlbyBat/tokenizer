@@ -31,5 +31,3 @@ std::vector<int> encode(const std::string& text, const std::vector<Rule>& rules)
 std::string readFile(const std::string& path);
 void saveRules(const std::string& path, const std::vector<Rule>& rules);
 std::vector<Rule> loadRules(const std::string& path);
-
-static std::uint64_t key(int a, int b);

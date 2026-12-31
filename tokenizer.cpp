@@ -7,6 +7,9 @@
 #include <functional>
 using namespace std;
 
+static std::uint64_t key(int a, int b){
+    return (uint64_t(a) << 32) | b;
+}
 
 Tokenizer::Tokenizer(const vector<Rule>& rules): rules_(rules), vocab_(256){
     for(int i = 0; i < 256; i++){
@@ -27,7 +30,7 @@ Tokenizer::Tokenizer(const vector<Rule>& rules): rules_(rules), vocab_(256){
 string Tokenizer::decode(const vector<int>& tokens) const{
     string text;
     for (int t : tokens) {
-        text.append(vocab_[t]);
+        text.append(vocab_.at(t));
     }
     return text;
 }
@@ -45,30 +48,48 @@ vector<int> Tokenizer::encode(const std::string& text) const{
     next.back() = -1;
 
     using Candidate = pair<int,int>;   
-    priority_queue<Candidate, vector<Candidate>, greater<Candidate>> coda;
+    priority_queue<Candidate, vector<Candidate>, greater<Candidate>> pq;
 
     auto add = [&](int i) {
         if(next[i] == -1) return;
         auto it = merges_.find(key(tokens[i],tokens[next[i]]));
         if (it != merges_.end()) {
-            coda.push({it->second,tokens[i]});
+            pq.push({it->second,i});
         }
     };
 
     for(int i = 0; i < n-1;i++){
         add(i);
     }
-    /*
-    while (!coda.empty()) {
-        auto [id, i] = coda.top();
-        coda.pop();
+    
+    while (!pq.empty()) {
+        auto [id, i] = pq.top();
+        pq.pop();
+        if (tokens[i] == -1 || next[i] == -1) continue;
+        auto it = merges_.find(key(tokens[i], tokens[next[i]]));
+        if (it == merges_.end() || it->second != id) continue;
+        int j = next[i];
 
+        tokens[i] = id;
+        tokens[j] = -1;
+        next[i] = next[j];
+        if (next[i] != -1) {
+            prev[next[i]] = i;
+        }
+        add(i);
+        if(prev[i] != -1){
+            add(prev[i]);
+        }
     }
-    */
-    for(const auto& r : rules_){
-        tokens = mergePair(tokens,r.first, r.second);
+    
+    vector<int> result;
+    for(const auto& t : tokens){
+        if(t != -1){
+            result.push_back(t);
+        }
     }
-    return tokens;
+
+    return result;
 }
 
 vector<int> toTokens(const std::string& text){
@@ -189,6 +210,3 @@ vector<Rule> loadRules(const string& path){
     return rules;
 }
 
-static std::uint64_t key(int a, int b){
-    return (uint64_t(a) << 32) | b;
-}
