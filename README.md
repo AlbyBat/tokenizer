@@ -32,7 +32,7 @@ You need a compiler with C++17 support. Tested with GCC 13.2 on Windows (MSYS2).
 g++ -std=c++17 -Wall -Wextra -O2 -o main main.cpp tokenizer.cpp
 ```
  
-The program has two commands.
+The program has three commands.
  
 ### Train
  
@@ -59,6 +59,20 @@ Loads the saved rules, encodes the text file without training again and prints t
 ```
  
 The exit code is `0` on success and `1` on wrong arguments or errors.
+
+### Decode
+
+```bash
+./main decode <tokenFile> <rulesFile>
+```
+
+Reads token IDs separated by whitespace and prints the original text. Use the same rules file used for encoding.
+
+```bash
+./main decode tokens.txt rules.txt
+```
+
+In Windows PowerShell, save the tokens with `| Set-Content -Encoding ascii tokens.txt`, because `>` may write UTF-16.
  
 ## Rules file
  
@@ -122,13 +136,11 @@ The test file is a short Italian text repeated many times, so these numbers are 
  
 ## Limitations
  
-- There is no command to decode tokens back into text yet.
 - Training recounts all pairs from scratch at every merge, which is simple but slow on large texts.
 - The whole text is processed at once and on a single thread.
  
 ## Possible next steps
  
-- Add a `decode` command
 - Add unit tests
 - Update pair counts incrementally to speed up training
 - Split the text into chunks and cache the ones already encoded

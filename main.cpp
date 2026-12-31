@@ -1,11 +1,13 @@
 #include <iostream>
 #include <chrono>
 #include "tokenizer.h"
+#include <fstream>
 using namespace std;
 
 
 int runTrain(const char* argv[]);
 int runEncode(const char* argv[]);
+int runDecode(const char* argv[]);
 void printUsage(const char* programName);
 
 int main(int argc, const char* argv[]){
@@ -18,10 +20,11 @@ int main(int argc, const char* argv[]){
     try{
         if(command == "train" && argc == 5) return runTrain(argv);
         if(command == "encode" && argc == 4) return runEncode(argv);
+        if(command == "decode" && argc == 4) return runDecode(argv);
                 
     }catch(const exception& e){
         cerr << e.what() << endl;
-        printUsage(argv[0]);
+        
 
         return 1;
     }
@@ -73,14 +76,35 @@ int runEncode(const char* argv[]){
         cout << t << " ";
     }
     cout << '\n';
-    start = chrono::steady_clock::now();
-    auto decodedText = tokenizer.decode(encodedText);
+
+    return 0;
+}
+
+int runDecode(const char* argv[]){
+    string tokenFilePath = argv[2];
+    string rulesPath = argv[3];
+    ifstream file(tokenFilePath, ios::binary);
+    if(!file){
+        throw runtime_error("Couldn't open this file path: " + tokenFilePath);
+    }
+    vector<int> tokens;
+    int t;
+    while (file >> t){
+       tokens.push_back(t);
+    }
+    if(!file.eof()){
+        throw runtime_error("Error reading the file");
+    }   
+    Tokenizer tokenizer(loadRules(rulesPath));
+    auto start = chrono::steady_clock::now();
+    auto decodedText = tokenizer.decode(tokens);
     //auto decodedText = decode(encodedText,rules);
-    end = chrono::steady_clock::now();
+    auto end = chrono::steady_clock::now();
     chrono::duration<double, milli> elapsed2 = end - start;
     cerr << "decoded: " << elapsed2.count() << " ms\n";
+    cout << decodedText;
+    cout << '\n';
 
-    if(decodedText == text)    cerr << "Text encoded correctly " << endl;
     return 0;
 }
 
@@ -88,4 +112,5 @@ void printUsage(const char* programName){
         cerr << "Correct usage:" << endl;
         cerr << programName << " train <corpusFile> <numberOfUnions> <rulesFile>" << endl;
         cerr << programName << " encode <textFile> <rulesFile>" << endl;
+        cerr << programName << " decode <tokenFile> <rulesFile>" << endl;
 }
