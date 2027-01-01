@@ -5,12 +5,33 @@
 #include <string>
 #include <fstream>
 #include <cstdio>
+#include <random>
+#include <cstddef>
 void writeFile(const std::string& path, const std::string& content){
     std::ofstream file(path);
     if(!file){
         throw std::runtime_error("Couldn't open this file path: " + path);
     }
     file << content;
+}
+std::string randomText(std::mt19937& rng, const std::string& alphabet, int maxLength) {
+    std::uniform_int_distribution<int> length(0, maxLength);
+    std::uniform_int_distribution<std::size_t> index(0, alphabet.size() - 1);
+
+    int n = length(rng);
+    std::string result;
+    for (int i = 0; i < n; i++) {
+        result += alphabet[index(rng)];
+    }
+    return result;
+}
+//the first one that was implemented
+std::vector<int> naiveEncode(const std::string& text, const std::vector<std::pair<std::pair<int,int>, int>>& rules){
+    auto tokens = toTokens(text);
+    for(const auto& r : rules){
+        tokens = mergePair(tokens,r.first, r.second);
+    }
+    return tokens;
 }
 
 TEST_CASE("toTokens splits text into bytes") {
@@ -112,4 +133,46 @@ TEST_CASE("loadRules rejects malformed rows in rulesFile") {
     writeFile(path,"97 97 256 5\n");
     CHECK_THROWS_AS(loadRules(path), std::runtime_error);
     std::remove(path.c_str());
+}
+TEST_CASE("decode inverts encode on 1000 random texts") {
+    std::mt19937 rng(42);
+
+    std::string allBytes;
+    for (int b = 0; b < 256; b++) {
+        allBytes += static_cast<char>(b);
+    }
+
+    for (const std::string& alphabet : {std::string("ab"), allBytes}) {
+        auto rules = train(toTokens(randomText(rng, alphabet, 5000)), 50);
+        Tokenizer tokenizer(rules);
+
+        for (int i = 0; i < 1000; i++) {
+            std::string text = randomText(rng, alphabet, 100);
+            CAPTURE(text);
+            CHECK(tokenizer.decode(tokenizer.encode(text)) == text);
+        }
+    }
+}
+TEST_CASE("old naive encode outputs the same as newest Tokenizer::encode()"){
+    std::vector<Rule> rules{{{97, 97}, 256}};
+    CHECK(Tokenizer{rules}.encode("aaabbc") == naiveEncode("aaabbc", rules));
+}
+TEST_CASE("encode matches the naive version on random texts") {
+    std::mt19937 rng(42);
+
+    std::string allBytes;
+    for (int b = 0; b < 256; b++) {
+        allBytes += static_cast<char>(b);
+    }
+    for (const std::string& alphabet : {std::string("ab"), allBytes}) {
+        auto rules = train(toTokens(randomText(rng, alphabet, 5000)), 50);
+        REQUIRE(rules.size() > 10);
+        Tokenizer tokenizer(rules);
+
+        for (int i = 0; i < 1000; i++) {
+            std::string text = randomText(rng, alphabet, 100);
+            CAPTURE(text);
+            CHECK(tokenizer.encode(text) == naiveEncode(text,rules));
+        }
+    }
 }
