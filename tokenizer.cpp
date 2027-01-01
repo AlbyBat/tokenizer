@@ -201,10 +201,21 @@ vector<Rule> loadRules(const string& path){
     }
     vector<Rule> rules;
     int a,b,id;
-    while (file >> a >> b >> id){
-        rules.push_back({{a,b},id});
+    string line;
+    int numLine = 0;
+    while (getline(file, line)) {
+        ++numLine;
+        istringstream fields(line);   
+        if (!(fields >> a >> b >> id)) {
+            throw runtime_error("Error reading the line from the file" + to_string(numLine));
+        }
+        rules.push_back({{a,b},id}); 
+        string extra;
+        if((fields >> extra)){
+            throw runtime_error("Malformed line: " + to_string(numLine));
+        }
     }
-    if(!file.eof()){
+    if(file.bad()){
         throw runtime_error("Error reading the file");
     }      
     return rules;
